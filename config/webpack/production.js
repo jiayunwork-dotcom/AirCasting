@@ -5,7 +5,10 @@ const MomentTimezoneDataPlugin = require('moment-timezone-data-webpack-plugin');
 const webpack = require('webpack');
 
 module.exports = (webpackConfig) => {
-  webpackConfig.devtool = 'source-map'
+  // Maps are generated for the Sentry upload but stay unreferenced: nothing in
+  // the published JavaScript or CSS may point at them, and they are deleted
+  // from the packs directory once the build has uploaded them.
+  webpackConfig.devtool = 'hidden-source-map'
   webpackConfig.stats = 'normal'
   webpackConfig.bail = true
 
@@ -17,7 +20,8 @@ module.exports = (webpackConfig) => {
     new CompressionPlugin({
       filename: '[path][base].gz[query]',
       algorithm: 'gzip',
-      test: /\.(js|css|html|json|ico|svg|eot|otf|ttf|map)$/
+      // No `map` here: source maps must not be published, not even compressed.
+      test: /\.(js|css|html|json|ico|svg|eot|otf|ttf)$/
     }),
     // Ignore all moment.js locales
     new webpack.IgnorePlugin({

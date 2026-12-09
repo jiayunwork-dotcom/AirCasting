@@ -1,5 +1,5 @@
 const baseConfig = require("./base");
-const { sentryWebpackPlugin } = require("@sentry/webpack-plugin");
+const { createSentryPlugin } = require("./sentry");
 
 module.exports = (_, argv) => {
   let webpackConfig = baseConfig(argv.mode);
@@ -13,15 +13,13 @@ module.exports = (_, argv) => {
     const prodConfig = require("./production");
     prodConfig(webpackConfig);
 
-    webpackConfig.devtool = "source-map";
-
+    // Exactly one Sentry plugin, production only: it injects debug ids,
+    // uploads the source maps, and — via `filesToDeleteAfterUpload` — removes
+    // them from the packs directory once the build is done with them. Without
+    // an auth token it skips the upload but still removes the maps.
     webpackConfig.plugins = [
       ...(webpackConfig.plugins || []),
-      sentryWebpackPlugin({
-        authToken: process.env.SENTRY_AUTH_TOKEN,
-        org: "habitatmap",
-        project: "aircasting-web",
-      }),
+      createSentryPlugin(),
     ];
   }
 
